@@ -2,6 +2,8 @@
 #include "adult/adult.hpp"
 #include "animations/animations.hpp"
 #include "animations/behaviour.hpp"
+#include "animations/clip.hpp"
+#include "animations/people.hpp"
 #include "animations/paired.hpp"
 #include "bodyguard/bodyguard.hpp"
 #include "misc/colours.hpp"
@@ -63,6 +65,22 @@ using namespace ol;
 
 namespace {
 
+// Interaction Studio smoke test: deliberately reuses the upstream animation engine.
+constexpr CatalogEntry studioDemo = {.name = "Bar rock (male)", .id = Clip{0x4820dc7e, 0x44e21c90}.id()};
+
+void studioPreview() {
+    animated::playOn = animated::target::me;
+    playClip(studioDemo);
+}
+
+constexpr Item studioItems[] = {
+    Section("Animation smoke test"),
+    Action("Test notification", [] { showHelp("Interaction Studio v0.1.0 ready"); }),
+    Action("Play demo (Jason)", studioPreview).needs(needs<clipNeeds, natives::pedStopTasks, nearbyNeeds>),
+    Action("Stop demo", stopClip).needs(needs<natives::pedStopTasks>),
+};
+constexpr Page studioPage = {.title = "Interaction Studio", .items = studioItems};
+
 constexpr Item items[] = {
     Submenu("Quick access", quickAccessPage).icon(icons::star),
     Submenu("Self Menu", selfPage).icon(icons::heart),
@@ -79,6 +97,7 @@ constexpr Item items[] = {
     Submenu("Misc Menu", miscPage).icon(icons::chest),
     Submenu("Settings Menu", settingsPage).icon(icons::toolbox),
     Submenu("About", aboutPage).icon(icons::starWrench),
+    Submenu("Interaction Studio", studioPage).icon(icons::people),
 };
 
 constexpr Page mainPage = {.title = "Main Menu", .items = items};
