@@ -1,0 +1,45 @@
+name: Interaction Studio build
+
+on:
+  push:
+    branches: [studio-v0.1.0]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install compiler tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 unzip
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+      - name: Install PS5 payload SDK v0.50
+        run: |
+          curl --fail --location --silent --show-error https://github.com/ps5-payload-dev/sdk/releases/download/v0.50/ps5-payload-sdk.zip -o sdk.zip
+          echo '2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2  sdk.zip' | sha256sum -c -
+          sudo unzip -q sdk.zip -d /opt
+          echo PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk >> "$GITHUB_ENV"
+      - name: Compile
+        run: make -j2
+      - name: Run host tests
+        run: make -j2 test
+      - name: Package ELF
+        run: |
+          mkdir -p dist
+          cp build/interactionstudio.elf dist/
+          cp LICENSE dist/
+          cd dist
+          sha256sum interactionstudio.elf > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: interactionstudio-v0.1.0
+          path: dist/
+          if-no-files-found: error
